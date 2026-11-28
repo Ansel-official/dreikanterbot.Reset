@@ -1,12 +1,28 @@
 # Dreikanterbot 3.2 · 自己的模型，自己的工作台
 
-[![CI](https://github.com/Ansel-official/dreikanterbot/actions/workflows/ci.yml/badge.svg)](https://github.com/Ansel-official/dreikanterbot/actions/workflows/ci.yml)
+[![CI](https://github.com/Ansel-official/dreikanterbot.R/actions/workflows/ci.yml/badge.svg)](https://github.com/Ansel-official/dreikanterbot.R/actions/workflows/ci.yml)
 
 > V3.2：**DeepSeek + Kimi + 本机 Ollama、统一无衬线界面、简化信息层级、1M 上下文、记忆库、声明式插件、Windows / Android 客户端**。对话记录、文件和密钥都留在你自己的服务器上。
 
 这不是一个“免费 AI 聊天站”。从 3.0 起，模型调用必须由用户提供自己的 API Key（或显式开启服务端兜底），
 应用只负责工作台、上下文管理、文件记忆和插件，不代收模型费用。V3.1 起 DeepSeek 与 Kimi 的 Key
 可以同时保存、分别计费，互不覆盖。
+
+## 30 秒上手
+
+```bash
+git clone https://github.com/Ansel-official/dreikanterbot.R.git
+cd dreikanterbot.R
+chmod +x deploy.sh scripts/backup.sh
+./deploy.sh
+```
+
+`deploy.sh` 会从 `.env.example` 生成 `.env`、自动生成随机密钥、构建并启动全部容器，最后打印访问地址与管理员账号。
+登录后在「设置 → AI 接入」填写自己的 DeepSeek / Kimi Key，或选择本机 Ollama 即可开始对话。
+
+- 环境要求与 Docker / 本地两种部署方式：[4. 快速开始](#4-快速开始)
+- 全部可配置项：[5. 环境变量](#5-环境变量)
+- 版本变更记录：[CHANGELOG.md](CHANGELOG.md)
 
 ## V3.2 变化
 
@@ -62,10 +78,11 @@ V3 正式对话要求每个用户自己的 Key。
 
 ## 目录
 
-- [0. 演示](#0-演示)
+- [30 秒上手](#30-秒上手)
 - [V3.2 变化](#v32-变化)
 - [V3.1 变化](#v31-变化)
 - [V3.0 变化](#v30-变化)
+- [0. 演示](#0-演示)
 - [1. 功能清单](#1-功能清单)
 - [2. 系统架构](#2-系统架构)
 - [3. 目录结构](#3-目录结构)
@@ -82,7 +99,8 @@ V3 正式对话要求每个用户自己的 Key。
 - [14. 扩展点](#14-扩展点)
 - [15. 已知限制](#15-已知限制)
 - [16. 上线验收清单](#16-上线验收清单)
-- [17. 许可证](#17-许可证)
+- [17. 常见问题（FAQ）](#17-常见问题faq)
+- [18. 许可证](#18-许可证)
 
 ---
 
@@ -195,79 +213,80 @@ ollama pull deepseek-r1:8b
 ## 3. 目录结构
 
 ```text
-dreikanterbot/
-├── backend/
+dreikanterbot.R/
+├── backend/                       # FastAPI 后端（Python 3.12）
 │   ├── app/
-│   │   ├── main.py               # FastAPI 入口、生命周期、中间件、健康检查
-│   │   ├── config.py             # Pydantic Settings（.env）
-│   │   ├── database.py           # asyncpg 连接池、自动建表、管理员引导
-│   │   ├── redis_client.py       # Redis 连接与降级
-│   │   ├── security.py           # bcrypt、JWT、API Key
-│   │   ├── deps.py               # 鉴权依赖 / 当前用户 / 客户端 IP
-│   │   ├── models.py             # Pydantic 请求响应模型
-│   │   ├── serializers.py        # asyncpg Record → JSON
-│   │   ├── cli.py                # 运维 CLI：重置密码 / 创建账号
-│   │   ├── routers/
-│   │   │   ├── auth.py           # 登录、登出、引导、改密
-│   │   │   ├── sessions.py       # 会话 CRUD、消息分页、导出
-│   │   │   ├── chat_ws.py        # WebSocket 流式对话（核心）
-│   │   │   ├── asr.py            # 语音转文字
-│   │   │   ├── files.py          # PDF/Word/Excel/PPT/代码/ZIP 解析
-│   │   │   ├── imports.py        # DeepSeek 官方对话导入
-│   │   │   ├── keys.py           # 个人 API Key
-│   │   │   ├── usage.py          # 配额查询
-│   │   │   └── admin.py          # 用户管理、统计、密钥审计
-│   │   └── services/
-│   │       ├── deepseek.py       # token 预算、上下文拼接、流式推理
-│   │       ├── file_extract.py   # 文件文本提取
-│   │       ├── conversation_import.py # 官方/通用 JSON 对话解析
-│   │       ├── asr.py            # faster-whisper / openai-whisper
-│   │       ├── rate_limit.py     # 每日配额、IP 限流、JWT 黑名单、会话锁
-│   │       └── usage.py          # usage_logs 写入
-│   ├── tests/                    # pytest：单元测试 + PostgreSQL/Redis 集成测试
-│   ├── requirements-core.txt    # 不含 Whisper 的核心依赖（含文件解析）
-│   ├── requirements-asr.txt     # faster-whisper
-│   ├── requirements-dev.txt     # 核心依赖 + pytest/ruff
-│   ├── requirements.txt         # 生产镜像依赖（core + ASR）
-│   ├── pyproject.toml            # pytest / ruff 配置
-│   ├── Dockerfile
+│   │   ├── main.py                # 入口：生命周期、中间件、路由注册、健康检查
+│   │   ├── config.py              # Pydantic Settings（读取 .env）
+│   │   ├── database.py            # asyncpg 连接池、自动建表/索引、管理员引导
+│   │   ├── redis_client.py        # Redis 连接与降级
+│   │   ├── security.py            # bcrypt、JWT、API Key
+│   │   ├── deps.py                # 鉴权依赖 / 当前用户 / 客户端 IP
+│   │   ├── models.py              # Pydantic 请求响应模型
+│   │   ├── serializers.py         # asyncpg Record → JSON
+│   │   ├── cli.py                 # 运维 CLI：重置密码 / 创建账号
+│   │   ├── routers/               # auth, sessions, chat_ws, asr, files, imports,
+│   │   │                          # ai_settings, memory, plugins, keys, usage, admin
+│   │   └── services/              # ai_config, deepseek, secrets, rate_limit, usage,
+│   │                              # asr, file_extract, conversation_import,
+│   │                              # memory_store, plugin_store, webdav
+│   ├── tests/                     # pytest：单元测试 + PostgreSQL/Redis 集成测试
+│   ├── requirements-core.txt      # 核心依赖（含文件解析）
+│   ├── requirements-asr.txt       # faster-whisper
+│   ├── requirements-dev.txt       # 核心依赖 + pytest/ruff
+│   ├── requirements.txt           # 生产镜像依赖（core + ASR）
+│   ├── pyproject.toml             # pytest / ruff 配置
+│   ├── Dockerfile                 # 非 root 用户、单 worker
 │   └── .dockerignore
-├── .github/workflows/
-│   ├── ci.yml                    # GitHub Actions：后端测试 + 前端构建
-│   └── release.yml               # tag 自动打包并发布 Release
-├── frontend/
+├── frontend/                      # React 18 + Vite 6 + Nginx
 │   ├── src/
 │   │   ├── App.jsx / main.jsx
-│   │   ├── styles.css            # Apple 风格 + 深浅主题 + 响应式
-│   │   ├── api/client.js         # axios、token、错误处理、下载
-│   │   ├── hooks/                # 认证、主题、WebSocket、录音、PWA 安装
-│   │   └── components/           # 登录、侧边栏、消息、推理面板、文件/导入/设备弹窗
-│   ├── public/
-│   │   ├── manifest.webmanifest
-│   │   ├── sw.js                 # Service Worker
-│   │   └── icons/                # PWA / iOS 图标
-│   ├── nginx/                    # 安全头、路由、HTTPS 片段
-│   ├── nginx.conf                # HTTP 站点（默认）
-│   ├── Dockerfile                # node 构建 → nginx 运行
-│   └── package.json
+│   │   ├── styles.css / v3.css    # 主题、响应式与 V3 视觉规范
+│   │   ├── utils.js               # 纯函数（有 node:test 单测）
+│   │   ├── api/client.js          # axios、token、错误处理、下载
+│   │   ├── hooks/                 # useAuth / useChatSocket / useMediaRecorder / usePwaInstall / useTheme
+│   │   └── components/            # 登录、侧边栏、消息、推理面板、记忆库、插件、管理台等
+│   ├── public/                    # manifest.webmanifest、sw.js、robots.txt、icons/
+│   ├── tests/utils.test.js        # 前端单测（node --test，无需安装依赖）
+│   ├── nginx/                     # 安全头、路由、HTTPS 片段
+│   ├── nginx.conf                 # HTTP 站点（默认）
+│   ├── Dockerfile                 # node 构建 → nginx 运行
+│   ├── package.json / package-lock.json
+│   └── vite.config.js
+├── desktop/                       # Windows 便携客户端（C# + WebView2）
+│   ├── build.ps1                  # 用系统 csc.exe 编译并打包 zip
+│   ├── webview2/                  # Program.cs、app.ico
+│   └── README.md
+├── mobile/                        # Android WebView 客户端（Gradle 工程）
+│   ├── android/                   # build.gradle、MainActivity.java、资源与图标
+│   └── README.md
 ├── demo/
-│   ├── mock_deepseek.py          # 本地 mock 流式模型（无需 API Key）
-│   ├── sample-brief.txt          # 演示附件
-│   ├── sample-import.json        # 演示用 DeepSeek 导出 JSON
+│   ├── mock_deepseek.py           # 本地 mock 流式模型（无需真实 API Key）
+│   ├── sample-brief.txt           # 演示附件
+│   ├── sample-import.json         # 演示用 DeepSeek 导出 JSON
 │   └── README.md
 ├── docs/
-│   ├── CLOUDFLARE.md             # Cloudflare 生产配置指南（约 700 行）
-│   ├── DEVICES.md                # 设备建议、PWA 安装与下载包说明
-│   └── demo/                     # 演示 GIF 与 12 张高清截图
+│   ├── CLOUDFLARE.md              # Cloudflare 生产配置指南
+│   ├── DEVICES.md                 # 设备建议、PWA 安装与下载包说明
+│   ├── PLUGINS.md                 # 声明式插件格式与安全边界
+│   ├── CREDITS.md                 # 参考与致谢
+│   ├── compliance/ICP.md          # ICP 备案资料清单
+│   ├── downloads/                 # Windows EXE / Android APK 与 SHA256SUMS
+│   └── demo/                      # 演示 GIF 与各版本截图
 ├── scripts/
-│   ├── backup.sh                 # PostgreSQL 备份 + 保留策略
-│   └── generate_icons.py         # 重新生成 PWA 图标
-├── certs/README.md               # Cloudflare Origin Certificate 放置说明
-├── docker-compose.yml            # db / redis / backend / frontend
-├── docker-compose.https.yml      # 可选：源站 443 + Origin 证书
-├── .env.example
-├── deploy.sh
-├── LICENSE                       # MIT
+│   ├── backup.sh                  # PostgreSQL 备份 + 保留策略
+│   └── generate_icons.py          # 重新生成 PWA 图标
+├── .github/workflows/
+│   ├── ci.yml                     # 语法检查 + 后端测试 + 前端构建
+│   └── release.yml                # tag 自动打包并发布 Release
+├── certs/README.md                # Cloudflare Origin Certificate 放置说明（*.pem/*.key 已被忽略）
+├── docker-compose.yml             # db / redis / backend / frontend
+├── docker-compose.https.yml       # 可选：源站 443 + Origin 证书
+├── deploy.sh                      # 一键部署（生成 .env、构建、健康检查）
+├── privacy.html                   # 隐私政策页面（可选部署）
+├── .env.example                   # 环境变量模板
+├── CHANGELOG.md
+├── LICENSE                        # MIT
 └── README.md
 ```
 
@@ -275,13 +294,22 @@ dreikanterbot/
 
 ## 4. 快速开始
 
-### 4.1 前置条件
+### 4.1 环境要求
 
-- Linux / macOS / WSL（Windows 也可用 Docker Desktop）
-- Docker Engine 24+ 与 Docker Compose v2
-- **不需要**在服务端放模型 Key：V3.2 由每个用户在「设置 → AI 接入」填写 DeepSeek / Kimi，或选择本机 Ollama
-- 如果要让所有用户共用一个 Key，才需要配置 `DEEPSEEK_API_KEY` / `MOONSHOT_API_KEY` 并设 `ALLOW_SERVER_KEY_FALLBACK=true`
-- 服务器建议：2 vCPU / 4 GB RAM 起步；启用 Whisper 建议 4 vCPU / 8 GB RAM（首次会下载 ~150 MB base 模型）
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| Docker Engine | 24+ | 需要 Compose v2（`docker compose`）；`deploy.sh` 也兼容旧的 `docker-compose` |
+| PostgreSQL / Redis | 15 / 7 | 由 `docker-compose.yml` 启动，无需在宿主机安装 |
+| Python | 3.12 | 仅本地开发需要，与 `backend/Dockerfile` 一致 |
+| Node.js | 20 | 仅前端开发与构建需要，与 `frontend/Dockerfile`、CI 一致 |
+| 服务器 | 2 vCPU / 4 GB 起步 | 启用 Whisper 建议 4 vCPU / 8 GB（首次会下载约 150 MB `base` 模型） |
+
+其他前置条件：
+
+- Linux / macOS / WSL，Windows 可用 Docker Desktop 或本地开发模式；
+- **不需要**在服务端放模型 Key：V3.2 由每个用户在「设置 → AI 接入」填写 DeepSeek / Kimi，或选择本机 Ollama；
+- 如果确实要让所有用户共用一个 Key，才需要配置 `DEEPSEEK_API_KEY` / `MOONSHOT_API_KEY` 并设 `ALLOW_SERVER_KEY_FALLBACK=true`；
+- 浏览器端麦克风与 Service Worker 需要 HTTPS（localhost 除外）。
 
 ### 4.2 一键部署（推荐）
 
@@ -376,54 +404,123 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 
 ## 5. 环境变量
 
-全部配置见 [.env.example](.env.example)。核心项：
+全部配置见 [.env.example](.env.example)（下表的「默认值」与它逐项对应，`docker compose` 通过 `env_file` 注入后端）。
+除特别说明外都可以直接使用默认值；生产环境务必更换所有占位密码与 `SECRET_KEY`。
 
-| 变量 | 必填 | 默认 | 说明 |
+### 5.1 安全与密钥
+
+| 变量 | 必填 | 默认值 | 说明 |
 |---|---|---|---|
-| `DEEPSEEK_API_KEY` | 否 | — | 仅服务端兜底 Key；默认不启用 |
-| `MOONSHOT_API_KEY` | 否 | — | 可选的 Kimi 服务端兜底 Key；默认不启用 |
-| `ALLOW_SERVER_KEY_FALLBACK` | 否 | false | 是否允许没有个人 Key 的用户使用服务端 Key |
-| `SECRET_KEY` | 是 | — | JWT 签名 + 用户 Key 加密派生；`openssl rand -hex 32` |
-| `DATABASE_URL` | 是 | — | asyncpg 连接串；Compose 内会覆盖为 `db:5432` |
-| `REDIS_URL` | 是 | — | Redis 连接串；Compose 内为 `redis:6379/0` |
-| `POSTGRES_USER/PASSWORD/DB` | 是 | chatbot | Compose 数据库初始化参数 |
-| `APP_PORT` | 否 | 80 | 前端对外端口 |
-| `HTTPS_PORT` | 否 | 443 | 启用 `docker-compose.https.yml` 时对外 TLS 端口 |
-| `CORS_ORIGINS` | 否 | localhost | 允许的浏览器来源，逗号分隔；同源部署不依赖它 |
-| `ACCESS_TOKEN_EXPIRE_DAYS` | 否 | 30 | JWT 有效期 |
-| `ADMIN_USERNAME` | 否 | admin | 首次启动创建的管理员 |
-| `ADMIN_PASSWORD` | 首次 | — | 首次启动创建管理员；数据库已有管理员时不会覆盖 |
-| `ALLOW_BOOTSTRAP` | 否 | true | 是否允许 `/api/auth/bootstrap` |
-| `BOOTSTRAP_TOKEN` | 否 | — | 设置后 bootstrap 需带 `X-Bootstrap-Token` |
-| `GUEST_DAILY_LIMIT` | 否 | 100 | 访客每日 AI 调用次数 |
-| `MEMBER_DAILY_LIMIT` | 否 | 1000 | 成员每日 AI 调用次数 |
-| `DEEPSEEK_MODEL` | 否 | deepseek-flash | 默认日常模型（用户可覆盖） |
-| `DEEPSEEK_REASONER_MODEL` | 否 | deepseek-v4-pro | 默认推理模型（用户可覆盖） |
-| `DEEPSEEK_MAX_TOKENS` | 否 | 393216 | 输出上限；实际按模型收口（V4 384K / V3.1 8K） |
-| `MOONSHOT_API_KEY` | 否 | — | 可选的 Moonshot 服务端兜底 Key；默认用户 BYOK |
-| `MOONSHOT_BASE_URL` | 否 | https://api.moonshot.cn/v1 | Moonshot OpenAI 兼容地址 |
-| `MOONSHOT_MODEL` | 否 | kimi-k2.6 | 默认 Kimi 日常模型 |
-| `MOONSHOT_REASONER_MODEL` | 否 | kimi-k3 | 默认 Kimi 推理模型 |
-| `DEFAULT_CONTEXT_WINDOW` | 否 | 1048576 | 默认上下文 token 窗口 |
-| `MAX_CONTEXT_WINDOW` | 否 | 2000000 | 允许用户设置的最高窗口（自定义网关） |
-| `MODEL_HTTP_TRUST_ENV` | 否 | true | 模型连接是否继承代理环境变量与系统 CA |
-| `MAX_FILE_MB` | 否 | 100 | 单个上传文件上限 |
-| `MAX_FILE_TEXT_CHARS` | 否 | 2000000 | 单个文件解析文本上限 |
-| `MAX_ATTACHMENT_COUNT` | 否 | 10 | 单条消息附件数上限 |
-| `MAX_IMPORT_MB` | 否 | 100 | DeepSeek 对话导入 JSON 上限 |
-| `MEMORY_DIR` | 否 | ./data/memory | 记忆库原文件目录 |
-| `MAX_MEMORY_MB` | 否 | 100 | 单文件记忆库上限 |
-| `MAX_MEMORY_TOTAL_MB` | 否 | 4096 | 每用户记忆库总容量 |
-| `PLUGIN_DIR` | 否 | ./data/plugins | 插件安装目录 |
-| `MAX_PLUGIN_MB` | 否 | 10 | 插件 ZIP 上限 |
-| `SYSTEM_PROMPT` | 否 | 内置 | 系统提示词 |
-| `ASR_ENGINE` | 否 | auto | `auto/faster/openai/disabled` |
-| `ASR_MODEL` | 否 | base | Whisper 模型规格 |
-| `ASR_LANGUAGE` | 否 | zh | 转写语言，留空自动检测 |
-| `MAX_AUDIO_MB` | 否 | 20 | 上传音频上限 |
-| `WHISPER_CACHE_DIR` | 否 | /models/whisper | 模型缓存（Compose 已挂载 named volume） |
-| `HF_ENDPOINT` | 否 | hf-mirror.com | HuggingFace 镜像，国内加速 |
-| `APP_TIMEZONE` | 否 | Asia/Shanghai | 配额重置与统计使用的时区 |
+| `SECRET_KEY` | **是** | 占位值 | JWT 签名 + 用户 Key 加密的派生源；`openssl rand -hex 32`，`deploy.sh` 会自动生成 |
+| `DEEPSEEK_API_KEY` | 否 | 空 | 仅服务端兜底 Key；只有 `ALLOW_SERVER_KEY_FALLBACK=true` 时才会被使用 |
+| `MOONSHOT_API_KEY` | 否 | 空 | 可选的 Kimi 服务端兜底 Key |
+| `ALLOW_SERVER_KEY_FALLBACK` | 否 | `false` | 是否允许没有个人 Key 的用户使用服务端 Key；默认关闭（BYOK） |
+
+### 5.2 数据库与缓存
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `DATABASE_URL` | **是** | `postgresql://chatbot:change-me-strong@db:5432/chatbot` | asyncpg 连接串；Compose 会用容器内地址覆盖，本地开发改为 `127.0.0.1` |
+| `REDIS_URL` | **是** | `redis://redis:6379/0` | Redis 连接串；本地开发改为 `127.0.0.1:6379` |
+| `POSTGRES_USER` | **是** | `chatbot` | Compose 数据库初始化用户 |
+| `POSTGRES_PASSWORD` | **是** | `change-me-strong` | Compose 数据库密码，必须与 `DATABASE_URL` 中的密码一致 |
+| `POSTGRES_DB` | **是** | `chatbot` | Compose 数据库名 |
+
+### 5.3 应用
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `APP_NAME` | 否 | `Dreikanterbot` | 应用名，出现在 OpenAPI 标题与 `/api/version` |
+| `ENVIRONMENT` | 否 | `production` | `production` / `prod` 下会拒绝默认 `SECRET_KEY` 启动 |
+| `APP_PORT` | 否 | `80` | frontend 容器对外 HTTP 端口 |
+| `HTTPS_PORT` | 否 | `443` | 启用 `docker-compose.https.yml` 时的对外 TLS 端口 |
+| `CORS_ORIGINS` | 否 | `http://localhost:8080,http://127.0.0.1:8080` 等 | 逗号分隔的浏览器来源；同源部署不依赖它 |
+| `ALLOWED_HOSTS` | 否 | 空 | 逗号分隔的 Host 白名单；留空不启用 TrustedHostMiddleware |
+| `LOG_LEVEL` | 否 | `INFO` | Python 日志级别 |
+| `APP_TIMEZONE` | 否 | `Asia/Shanghai` | 每日配额重置与统计使用的时区 |
+
+### 5.4 鉴权与初始管理员
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `ACCESS_TOKEN_EXPIRE_DAYS` | 否 | `30` | JWT 有效期（天） |
+| `ADMIN_USERNAME` | 否 | `admin` | 首次启动时创建的管理员用户名 |
+| `ADMIN_PASSWORD` | 首次 | `ChangeMe-123456` | 首次启动创建管理员；数据库已有管理员时不会覆盖。建好后建议清空 |
+| `ALLOW_BOOTSTRAP` | 否 | `true` | 是否允许 `POST /api/auth/bootstrap` 在系统无用户时创建第一个管理员 |
+| `BOOTSTRAP_TOKEN` | 否 | 空 | 设置后调用 bootstrap 必须带 `X-Bootstrap-Token` 头 |
+
+### 5.5 每日配额
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `GUEST_DAILY_LIMIT` | 否 | `100` | `guest` 每日 AI 调用次数（聊天与 ASR 共用） |
+| `MEMBER_DAILY_LIMIT` | 否 | `1000` | `member` 每日 AI 调用次数；`admin` 不计数 |
+
+### 5.6 模型默认值（服务端兜底与默认值）
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `DEEPSEEK_BASE_URL` | 否 | `https://api.deepseek.com` | DeepSeek 兼容接口地址 |
+| `DEEPSEEK_MODEL` | 否 | `deepseek-flash` | 默认日常模型（用户可在设置里覆盖） |
+| `DEEPSEEK_REASONER_MODEL` | 否 | `deepseek-v4-pro` | 默认推理模型 |
+| `DEEPSEEK_MAX_TOKENS` | 否 | `393216` | 输出上限，实际按模型收口 |
+| `DEEPSEEK_REASONER_MAX_TOKENS` | 否 | `393216` | 推理模型输出上限 |
+| `DEEPSEEK_TEMPERATURE` | 否 | `1.0` | 非推理模式温度 |
+| `DEFAULT_CONTEXT_WINDOW` | 否 | `1048576` | 默认上下文 token 窗口 |
+| `MAX_CONTEXT_WINDOW` | 否 | `2000000` | 允许用户设置的最高窗口（自定义网关） |
+| `MODEL_HTTP_TRUST_ENV` | 否 | `true` | 模型请求是否继承 `HTTP(S)_PROXY` / `NO_PROXY` 与系统 CA |
+| `MOONSHOT_BASE_URL` | 否 | `https://api.moonshot.cn/v1` | Moonshot OpenAI 兼容地址 |
+| `MOONSHOT_MODEL` | 否 | `kimi-k2.6` | 默认 Kimi 日常模型 |
+| `MOONSHOT_REASONER_MODEL` | 否 | `kimi-k3.1-pro` | 默认 Kimi 推理模型 |
+| `SYSTEM_PROMPT` | 否 | 内置中文提示词 | 系统提示词，会附加当前时间等系统信息 |
+
+> 本地模型（Ollama / LM Studio / vLLM）在「设置 → AI 接入 → 本地模型」里配置，不需要服务端 Key，默认地址 `http://127.0.0.1:11434/v1`。
+
+### 5.7 文件与导入
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `MAX_FILE_MB` | 否 | `100` | 单个上传文件上限 |
+| `MAX_FILE_TEXT_CHARS` | 否 | `2000000` | 单个文件解析出的文本上限 |
+| `MAX_ATTACHMENT_COUNT` | 否 | `10` | 单条消息附件数上限 |
+| `MAX_IMPORT_MB` | 否 | `100` | DeepSeek 对话导入 JSON 上限 |
+
+### 5.8 记忆库与个人云端
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `MEMORY_DIR` | 否 | `./data/memory` | 记忆库原文件目录（Compose 挂载 named volume） |
+| `MAX_MEMORY_MB` | 否 | `100` | 单个记忆库文件上限 |
+| `MAX_MEMORY_TOTAL_MB` | 否 | `4096` | 每个用户的记忆库总容量 |
+| `MAX_MEMORY_TEXT_CHARS` | 否 | `2000000` | 单个记忆条目入库全文上限 |
+| `WEBDAV_TIMEOUT_SECONDS` | 否 | `60` | WebDAV 个人云端的请求超时 |
+
+### 5.9 声明式插件
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `PLUGIN_DIR` | 否 | `./data/plugins` | 插件安装目录 |
+| `MAX_PLUGIN_MB` | 否 | `10` | 插件 ZIP 上限 |
+| `MAX_PLUGIN_FILES` | 否 | `80` | 插件包内文件数上限 |
+| `MAX_PLUGIN_PROMPTS` | 否 | `50` | 单个插件的提示词模板数上限 |
+
+### 5.10 语音转文字（本地 Whisper）
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `ASR_ENGINE` | 否 | `auto` | `auto` / `faster` / `openai` / `disabled` |
+| `ASR_MODEL` | 否 | `base` | Whisper 模型规格 |
+| `ASR_LANGUAGE` | 否 | `zh` | 转写语言，留空自动检测 |
+| `MAX_AUDIO_MB` | 否 | `20` | 上传音频上限 |
+| `ASR_TIMEOUT_SECONDS` | 否 | `180` | 单次转写超时 |
+| `WHISPER_CACHE_DIR` | 否 | `/models/whisper` | 模型缓存目录（Compose 挂载 named volume） |
+| `HF_ENDPOINT` | 否 | `https://hf-mirror.com` | HuggingFace 镜像，国内下载模型更快 |
+
+### 5.11 前端构建
+
+| 变量 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `VITE_API_BASE` | 否 | `/api` | 前端请求前缀，同源部署无需修改；`docker-compose.yml` 以 build arg 传入 |
 
 ---
 
@@ -478,6 +575,9 @@ ReDoc：`/redoc`；OpenAPI JSON：`/openapi.json`。
 | GET | `/api/settings/ai/local/models` | 登录 | 检测 Ollama / OpenAI 兼容本地模型，`base_url` 可选 |
 | GET | `/api/memory` | 登录 | 记忆库列表/全文搜索 |
 | POST | `/api/memory/upload` | 登录 | 上传原文件并提取全文 |
+| GET | `/api/memory/{id}` | 登录 | 读取单个条目（含全文） |
+| PATCH | `/api/memory/{id}` | 登录 | 重命名 / 移动文件夹 / 修改标签 |
+| DELETE | `/api/memory/{id}` | 登录 | 删除条目与原文件 |
 | GET | `/api/memory/{id}/download` | 登录 | 下载原文件 |
 | GET | `/api/memory/export` | 登录 | 整库导出 ZIP |
 | POST | `/api/memory/import` | 登录 | 从 ZIP 导入 |
@@ -667,8 +767,10 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ```bash
 cd frontend
-pnpm install                        # 或 npm install
-pnpm dev                            # http://localhost:5173
+npm ci                              # 按 package-lock.json 安装；也可用 npm install / pnpm install
+npm run dev                         # http://localhost:5173
+npm test                            # node --test，纯函数单测，不需要浏览器
+npm run build                       # 生产构建，产物在 dist/
 ```
 
 Vite 已配置 `/api` 与 `/ws` 代理到 `http://127.0.0.1:8000`。
@@ -709,7 +811,13 @@ ruff check app tests
 
 集成测试会验证：建表、管理员种子、登录、用户管理、会话 CRUD、WebSocket 流式对话（mock DeepSeek）、消息落库、JSON/Markdown 导出、API Key 生命周期。**测试库名必须包含 `test`，测试会 DROP 业务表。**
 
-GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）会在每次 push/PR 时启动 PostgreSQL 15 + Redis 7，执行上述后端测试和前端生产构建。
+GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）包含三个 job：
+
+- `syntax`：不装依赖，跑 `python -m compileall`、`node --check` 与前端 `node --test`，几秒内拦住语法错误；
+- `backend`：起 PostgreSQL 15 + Redis 7，执行 `ruff check app tests` 与 `pytest -q`；
+- `frontend`：`npm ci` 后执行 `npm test` 与 `npm run build`。
+
+推送 `v*` 标签时，[release.yml](.github/workflows/release.yml) 会构建前端并发布 Web 包、部署包与客户端安装包。
 
 ---
 
@@ -742,7 +850,7 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）会在�
 
 下载页：
 
-- GitHub：<https://github.com/Ansel-official/dreikanterbot/releases>
+- GitHub：<https://github.com/Ansel-official/dreikanterbot.R/releases>
 - Gitee：<https://gitee.com/ansel-official/dreikanterbot/releases>
 
 仓库内也放了当前版本客户端（Release 会再次附加）：
@@ -1035,7 +1143,38 @@ docker compose up -d
 
 ---
 
-## 17. 许可证
+## 17. 常见问题（FAQ）
+
+### 17.1 部署与启动
+
+1. **没有 DeepSeek / Kimi Key 能用吗？** 可以。V3.2 新增「本地模型」Provider，填 Ollama 地址 `http://127.0.0.1:11434/v1` 即可；否则至少要有一个用户自己的 Key，或由管理员配置服务端兜底（`DEEPSEEK_API_KEY` + `ALLOW_SERVER_KEY_FALLBACK=true`）。
+2. **80 / 443 端口被占用怎么办？** 改 `.env` 的 `APP_PORT`（例如 `8080`），`docker compose up -d` 后访问 `http://服务器IP:8080`；启用 HTTPS 时同理改 `HTTPS_PORT`。
+3. **`deploy.sh` 提示健康检查未通过？** 首次启动要等镜像构建与数据库初始化，先看 `docker compose logs -f backend`；健康检查地址是 `http://127.0.0.1:${APP_PORT}/api/health`。
+4. **HTTPS 打开报 526？** 源站证书不是 Cloudflare Origin 证书，或启动时没有叠加 `docker-compose.https.yml`；见 [4.5 HTTPS / Cloudflare](#45-https--cloudflare)。
+5. **可以不用 Docker 吗？** 可以，见 [9. 本地开发](#9-本地开发)：宿主机装 Python 3.12 与 Node 20，PostgreSQL/Redis 用 Compose 或自行安装。
+
+### 17.2 账号与配置
+
+6. **改了 `.env` 里的 `ADMIN_PASSWORD` 为什么登录不了？** 数据库已有管理员时不会重新创建或覆盖。请用原密码登录，或执行 `docker compose exec backend python -m app.cli reset-password --username admin`。
+7. **重置密码后其他设备被登出？** 正常行为：改密/重置会让 `token_version + 1`，该用户所有旧 JWT 立即失效。
+8. **换了 `SECRET_KEY` 会怎样？** 用户保存的模型 Key 需要重新填写（加密密钥由 `SECRET_KEY` 派生），所有 JWT 也会失效。
+9. **用户的模型 Key 存在哪里？** 用 `SECRET_KEY` 派生的密钥加密后存 PostgreSQL，接口只返回末四位；服务端不保存明文。
+10. **为什么 `/api/health` 里 `deepseek_configured` 是 `false`？** 该字段只表示“服务端兜底 Key 是否配置”。BYOK 部署下为 `false` 属正常，各 Provider 的状态看 `GET /api/settings/ai` 的 `provider_status`。
+
+### 17.3 使用与数据
+
+11. **对话、文件和插件存在哪里？** 对话、附件文本、记忆库元数据在 PostgreSQL；记忆库原文件在 `MEMORY_DIR`（Compose 中是 `memory_data` 卷）；插件在 `PLUGIN_DIR`（`plugin_data` 卷）。
+12. **怎么备份和迁移？** `./scripts/backup.sh` 导出 SQL（见 [12.4](#124-数据库备份与恢复)）；迁移时连同 `postgres_data` / `memory_data` / `plugin_data` 卷一起带走。
+13. **能开多个 backend worker 吗？** 不能。断线续存的生成任务保存在进程内，Docker CMD 固定 `--workers 1`；扩展方案见 [14. 扩展点](#14-扩展点)。
+14. **语音识别 503 或很慢？** 首次请求会下载约 150 MB 的 Whisper 模型，国内可设 `HF_ENDPOINT=https://hf-mirror.com`；不需要语音时设 `ASR_ENGINE=disabled`。
+15. **升级会丢数据吗？** 启动时用 `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` 平滑升级；升级前请先 `./scripts/backup.sh`，破坏性迁移需要自己写 SQL。
+16. **哪里反馈问题？** [GitHub Issues](https://github.com/Ansel-official/dreikanterbot.R/issues)。
+
+更多故障排查见 [12.7 常见故障](#127-常见故障)。
+
+---
+
+## 18. 许可证
 
 本项目使用 [MIT License](LICENSE)，Copyright (c) 2026 Ansel-official。
 

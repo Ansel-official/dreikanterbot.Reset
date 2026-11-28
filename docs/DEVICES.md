@@ -10,8 +10,10 @@ Dreikanterbot 是 **PWA + 响应式 Web**：不需要应用商店，iPhone、iPa
 |---|---|---|
 | Web 前端包 | `dreikanterbot-web-<版本>.zip` | 已构建的 `dist/`，部署到与 `/api`、`/ws` 同源的 HTTPS 静态站点 |
 | 完整部署包 | `dreikanterbot-deploy-<版本>.zip` | 源码 + Docker Compose + Nginx/Cloudflare 文档，适合部署服务器 |
+| Windows 客户端 | `Dreikanterbot-3.2.0-win-x64.zip` | WebView2 便携版，解压双击 `Dreikanterbot.exe`，首次填写服务器地址 |
+| Android 客户端 | `Dreikanterbot-3.2.0.apk` | Android 7+ 侧载安装；测试签名，上架应用商店请自行换 keystore |
 
-下载地址：<https://github.com/Ansel-official/dreikanterbot/releases>
+下载地址：<https://github.com/Ansel-official/dreikanterbot.R/releases>
 
 > PWA 本身已经是可安装的“应用包”。iPhone/iPad 用 Safari 添加到主屏幕，Android 用 Chrome 安装，桌面用 Chrome/Edge 安装，即可获得独立图标和全屏窗口。
 
