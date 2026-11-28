@@ -1,0 +1,53 @@
+# 环境与密钥
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.test-whisper/
+.uv-cache/
+.pgtest*/
+
+# Node / 前端构建产物
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 运行时数据
+models/
+whisper_cache/
+backups/
+backend/data/
+desktop/webview2/release/
+desktop/webview2/desktop.config
+desktop/webview2/desktop-start.log
+desktop/webview2/WebView2Data/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/*.apk
+mobile/node_modules/
+certs/*.pem
+certs/*.key
+*.log
+*.pid
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
+
+pip-*/
+
+# 本地 pnpm 安装生成的 lockfile（CI 使用 npm install）
+frontend/pnpm-lock.yaml
