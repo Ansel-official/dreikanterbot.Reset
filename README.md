@@ -1,6 +1,6 @@
 # Dreikanterbot 3.2 · 自己的模型，自己的工作台
 
-[![CI](https://github.com/Ansel-official/dreikanterbot.R/actions/workflows/ci.yml/badge.svg)](https://github.com/Ansel-official/dreikanterbot.R/actions/workflows/ci.yml)
+[![CI](https://github.com/Ansel-official/dreikanterbot.Reset/actions/workflows/ci.yml/badge.svg)](https://github.com/Ansel-official/dreikanterbot.Reset/actions/workflows/ci.yml)
 
 > V3.2：**DeepSeek + Kimi + 本机 Ollama、统一无衬线界面、简化信息层级、1M 上下文、记忆库、声明式插件、Windows / Android 客户端**。对话记录、文件和密钥都留在你自己的服务器上。
 
@@ -11,8 +11,8 @@
 ## 30 秒上手
 
 ```bash
-git clone https://github.com/Ansel-official/dreikanterbot.R.git
-cd dreikanterbot.R
+git clone https://github.com/Ansel-official/dreikanterbot.Reset.git
+cd dreikanterbot.Reset
 chmod +x deploy.sh scripts/backup.sh
 ./deploy.sh
 ```
@@ -213,7 +213,7 @@ ollama pull deepseek-r1:8b
 ## 3. 目录结构
 
 ```text
-dreikanterbot.R/
+dreikanterbot.Reset/
 ├── backend/                       # FastAPI 后端（Python 3.12）
 │   ├── app/
 │   │   ├── main.py                # 入口：生命周期、中间件、路由注册、健康检查
@@ -850,7 +850,7 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）包含�
 
 下载页：
 
-- GitHub：<https://github.com/Ansel-official/dreikanterbot.R/releases>
+- GitHub：<https://github.com/Ansel-official/dreikanterbot.Reset/releases>
 - Gitee：<https://gitee.com/ansel-official/dreikanterbot/releases>
 
 仓库内也放了当前版本客户端（Release 会再次附加）：
@@ -1168,7 +1168,7 @@ docker compose up -d
 13. **能开多个 backend worker 吗？** 不能。断线续存的生成任务保存在进程内，Docker CMD 固定 `--workers 1`；扩展方案见 [14. 扩展点](#14-扩展点)。
 14. **语音识别 503 或很慢？** 首次请求会下载约 150 MB 的 Whisper 模型，国内可设 `HF_ENDPOINT=https://hf-mirror.com`；不需要语音时设 `ASR_ENGINE=disabled`。
 15. **升级会丢数据吗？** 启动时用 `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` 平滑升级；升级前请先 `./scripts/backup.sh`，破坏性迁移需要自己写 SQL。
-16. **哪里反馈问题？** [GitHub Issues](https://github.com/Ansel-official/dreikanterbot.R/issues)。
+16. **哪里反馈问题？** [GitHub Issues](https://github.com/Ansel-official/dreikanterbot.Reset/issues)。
 
 更多故障排查见 [12.7 常见故障](#127-常见故障)。
 
