@@ -10,12 +10,13 @@
 
 ## 构建
 
-要求：JDK 17、Android SDK 34、Gradle 8.7。
+要求：JDK 17、Android SDK 34、Gradle 8.7（仓库未附带 Gradle Wrapper，用系统安装的 Gradle 或 Android Studio 打开 `mobile/android` 均可）。
 
 ```powershell
-$env:JAVA_HOME = "E:\toolchain\jdk-17"
-$env:ANDROID_HOME = "E:\toolchain\android-sdk"
-E:\toolchain\gradle-8.7\bin\gradle.bat -p mobile\android assembleRelease
+# 换成你自己的 JDK 17 与 Android SDK 路径
+$env:JAVA_HOME = "C:\path\to\jdk-17"
+$env:ANDROID_HOME = "C:\path\to\android-sdk"
+gradle -p mobile/android assembleRelease
 ```
 
 产物：`mobile/android/app/build/outputs/apk/release/app-release.apk`。

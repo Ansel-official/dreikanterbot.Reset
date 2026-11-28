@@ -5,11 +5,15 @@
 
 启动：
     python demo/mock_deepseek.py
-然后让后端使用：
+然后让后端使用（服务端兜底方式）：
     DEEPSEEK_BASE_URL=http://127.0.0.1:9000/v1
     DEEPSEEK_API_KEY=mock-demo-key
+    ALLOW_SERVER_KEY_FALLBACK=true
     DEEPSEEK_MODEL=mock-chat
     DEEPSEEK_REASONER_MODEL=mock-reasoner
+
+也可以在「设置 → AI 接入」里把接口地址填成 http://127.0.0.1:9000/v1、
+Key 随意填一个非空值，然后日常模型选 mock-chat、推理模型选 mock-reasoner。
 
 注意：这个服务只监听本机，不要暴露到公网。
 """

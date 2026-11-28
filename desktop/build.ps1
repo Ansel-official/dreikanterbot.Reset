@@ -2,7 +2,7 @@
 # Requirements: .NET Framework 4.x csc (Windows), WebView2 SDK NuGet.
 # Usage: powershell -ExecutionPolicy Bypass -File desktop/build.ps1
 param(
-    [string]$SdkDir = "E:\toolchain\webview2",
+    [string]$SdkDir = (Join-Path $env:LOCALAPPDATA "Dreikanterbot\webview2-sdk"),
     [string]$Version = "3.2.0"
 )
 
