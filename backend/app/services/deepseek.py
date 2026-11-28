@@ -2,7 +2,8 @@
 
 V3 起模型客户端不再绑死服务端环境变量，而是由调用方传入 AIConfig
 （用户自带 Key 或显式开启的服务端兜底）。上下文按 token 预算裁剪，
-默认吃满模型的 128K 窗口，而不是旧的固定字符数。
+按模型官方窗口吃满（V4 / K3 系列 1M，自定义网关显示上限见 MAX_CONTEXT_WINDOW），
+而不是旧的固定字符数。
 """
 from __future__ import annotations
 

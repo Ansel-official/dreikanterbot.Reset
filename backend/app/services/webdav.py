@@ -1,12 +1,12 @@
 """最小 WebDAV 客户端：个人云端同步（Nextcloud / 坚果云 / 群晖等）。"""
 from __future__ import annotations
 
-import base64
 import xml.etree.ElementTree as ET
 from urllib.parse import quote, urljoin, urlparse
 
 import httpx
 
+from .. import __version__
 from ..config import settings
 
 PROPFIND_BODY = """<?xml version="1.0" encoding="utf-8"?>
@@ -123,10 +123,5 @@ def client_for(base_url: str, username: str, password: str) -> httpx.AsyncClient
         auth=_auth(username, password),
         timeout=httpx.Timeout(settings.webdav_timeout_seconds, connect=15.0),
         follow_redirects=True,
-        headers={"User-Agent": "Dreikanterbot/3.1"},
+        headers={"User-Agent": f"Dreikanterbot/{__version__}"},
     )
-
-
-def basic_header(username: str, password: str) -> str:
-    token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
-    return f"Basic {token}"

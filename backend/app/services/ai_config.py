@@ -1,8 +1,11 @@
 """用户级多 Provider 模型接入：DeepSeek + 月之暗面 Kimi。
 
-V3.1 起一个账号可以同时保存两个 Provider 的 Key：
-- DeepSeek：deepseek-flash / deepseek-v4-pro / deepseek-chat / deepseek-reasoner
-- Moonshot：kimi-k2.6 / kimi-k2.7-code / kimi-k2.7-code-highspeed / kimi-k3 / kimi-k3.1
+V3.1 起一个账号可以同时保存多个 Provider 的 Key：
+- DeepSeek：deepseek-flash / deepseek-v4-pro / deepseek-v4-flash（旧名）/ deepseek-chat / deepseek-reasoner
+- Moonshot：kimi-k2.6 / kimi-k2.7-code / kimi-k2.7-code-highspeed / kimi-k3 / kimi-k3.1-pro
+- 本地：local/<模型名>，无需 Key
+
+完整模型目录见 MODEL_PRESETS（同时暴露给前端 /api/settings/ai/presets）。
 
 模型决定 Provider，Provider 决定 base_url 与 Key。上下文按 token 预算裁剪，
 API Key 加密落库，接口只返回 hint。
@@ -342,21 +345,6 @@ def _server_credentials() -> dict[str, dict]:
             "hint": key_hint(moonshot_key),
         }
     return creds
-
-
-def _empty_config() -> AIConfig:
-    return AIConfig(
-        configured=False,
-        source="none",
-        base_url=provider_base_url("deepseek"),
-        api_key="",
-        key_hint="",
-        model_chat=settings.deepseek_model or DEFAULT_MODEL,
-        model_reasoner=settings.deepseek_reasoner_model or DEFAULT_REASONER_MODEL,
-        context_window=clamp_context(settings.default_context_window),
-        max_output_tokens=settings.deepseek_max_tokens,
-        temperature=settings.deepseek_temperature,
-    )
 
 
 def _decode_provider_keys(raw: object) -> dict[str, dict]:

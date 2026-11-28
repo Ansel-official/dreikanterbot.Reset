@@ -7,7 +7,7 @@
   {"type":"ping"} / {"type":"pong"}
 
 服务端 -> 客户端
-  {"type":"ready","user":{...},"quota":{...},"model":"deepseek-chat","ai_configured":true}
+  {"type":"ready","user":{...},"quota":{...},"model":"deepseek-flash","ai_configured":true}
   {"type":"quota","quota":{...}}
   {"type":"session_created","session":{...}}
   {"type":"user_message","message":{...},"client_id":"..."}

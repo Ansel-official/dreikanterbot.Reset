@@ -54,8 +54,14 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(
             "SECRET_KEY 仍是默认占位值。请执行 `openssl rand -hex 32` 生成后写入 .env 再启动。"
         )
-    if not settings.deepseek_api_key:
-        logger.warning("DEEPSEEK_API_KEY 未配置，聊天接口将返回错误；语音转文字不受影响。")
+    if not settings.allow_server_key_fallback:
+        logger.info(
+            "服务端模型 Key 兜底未启用（BYOK）：每个用户需在「设置 → AI 接入」填写自己的 Key。"
+        )
+    elif not settings.deepseek_api_key and not settings.moonshot_api_key:
+        logger.warning(
+            "ALLOW_SERVER_KEY_FALLBACK=true 但 DEEPSEEK_API_KEY / MOONSHOT_API_KEY 都为空，兜底实际不可用。"
+        )
     if not settings.cors_origin_list:
         logger.warning("CORS_ORIGINS 为空，浏览器跨域请求会被拒绝（同源部署不受影响）。")
 

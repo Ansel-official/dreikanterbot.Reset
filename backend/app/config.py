@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     moonshot_api_key: str = ""
     moonshot_base_url: str = "https://api.moonshot.cn/v1"
     moonshot_model: str = "kimi-k2.6"
-    moonshot_reasoner_model: str = "kimi-k3"
+    moonshot_reasoner_model: str = "kimi-k3.1-pro"
     allow_server_key_fallback: bool = False
     deepseek_timeout_seconds: int = 300
     model_http_trust_env: bool = True
