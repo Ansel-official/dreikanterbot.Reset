@@ -8,7 +8,39 @@ on:
 permissions:
   contents: read
 
+# 同一分支/PR 的新提交会取消上一次未跑完的 CI，避免排队浪费。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # 免依赖的快速检查：不安装 npm/pip 包，几秒内跑完，先拦住语法错误。
+  syntax:
+    name: Syntax checks (no deps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax (compileall)
+        run: python -m compileall -q backend demo scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Frontend JS syntax (node --check)
+        run: |
+          set -euo pipefail
+          files=$(git ls-files 'frontend/*.js' 'frontend/**/*.js')
+          for file in $files; do
+            echo "checking $file"
+            node --check "$file"
+          done
+      - name: Frontend unit tests (node:test, no npm install)
+        working-directory: frontend
+        run: node --test tests/*.test.js
+
   backend:
     name: Backend tests
     runs-on: ubuntu-latest

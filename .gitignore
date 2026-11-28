@@ -33,17 +33,32 @@ desktop/webview2/desktop.config
 desktop/webview2/desktop-start.log
 desktop/webview2/WebView2Data/
 mobile/android/app/build/
+mobile/android/app/release/
 mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/*.apk
 mobile/node_modules/
+desktop/webview2/sdk/
+desktop/webview2/bin/
+desktop/webview2/obj/
 certs/*.pem
 certs/*.key
+certs/*.crt
+certs/*.csr
+certs/*.p12
+certs/*.pfx
+
+# 签名与密钥（绝不能提交）
+*.keystore
+*.jks
+keystore.properties
+
 *.log
 *.pid
 
 # 编辑器 / 系统
 .DS_Store
+Thumbs.db
 .idea/
 .vscode/
 
